@@ -1,188 +1,269 @@
-# Transcriptomic Analysis of Colorectal Cancer
-## Differential Gene Expression, Pathway Enrichment and Exploratory Machine Learning
+# Transcriptomic Analysis of Colorectal Cancer: Differential Gene Expression, Pathway Enrichment and Exploratory Machine Learning
 
-### Abstract
-
-Colorectal cancer is associated with substantial changes in gene-expression patterns that influence cellular proliferation, metabolism and other biological processes. This project investigated differences between colorectal tumour and normal tissue using publicly available RNA-sequencing data from The Cancer Genome Atlas (TCGA-COAD).
-
-A paired analysis of 24 patients was performed using DESeq2 to identify differentially expressed genes. Gene set enrichment analysis (GSEA) was conducted using the MSigDB Hallmark collection. Principal component analysis (PCA) and sample clustering were used to explore expression patterns. An exploratory machine-learning classification pipeline was also developed using logistic regression and patient-level cross-validation.
-
-The differential-expression analysis identified 15,574 genes with statistically significant adjusted p-values. Pathway analysis identified 25 significantly enriched Hallmark pathways. Tumour samples showed enrichment of cell-cycle, MYC, E2F and DNA-repair-related pathways, while several metabolic pathways were enriched towards normal tissue. The exploratory classifier achieved an ROC-AUC of 1.00, with a permutation-test empirical p-value of 0.001.
-
-These findings demonstrate substantial transcriptomic differences between tumour and normal colorectal tissue within this cohort. The small sample size, single-cohort design and preprocessing limitations mean that the machine-learning results should be interpreted as exploratory rather than evidence of clinical diagnostic performance.
+**Author:** Keith Menezes  
+**Dataset:** TCGA-COAD (Colon Adenocarcinoma)  
+**Analysis type:** RNA-seq transcriptomic analysis  
+**Tools:** R, Bioconductor, Python and scikit-learn
 
 ---
 
-### 1. Introduction
+## 1. Introduction
 
-Colorectal cancer is a major cancer type in which changes in gene expression can reflect alterations in cellular growth, differentiation, metabolism and genomic maintenance.
+Colorectal cancer is a major cause of cancer-related morbidity and mortality worldwide. Understanding the molecular differences between tumour and normal tissue can provide insight into the biological processes associated with cancer development and progression.
 
-RNA sequencing (RNA-seq) provides a method for examining gene-expression patterns across thousands of genes simultaneously. Computational analysis of RNA-seq data can help identify genes and biological pathways that differ between tumour and normal tissue.
+RNA sequencing (RNA-seq) enables the investigation of gene-expression patterns across biological conditions. Differential gene-expression analysis can identify genes with different expression levels between tumour and normal tissue, while pathway enrichment analysis can highlight biological processes represented among these changes.
 
-The aim of this project was to investigate transcriptomic differences between colorectal tumour and normal tissue using publicly available TCGA-COAD data.
+The purpose of this project was to investigate gene-expression differences between colorectal tumour and normal tissue using publicly available data from The Cancer Genome Atlas (TCGA).
 
-The main research question was:
+The project also explored whether gene-expression profiles could distinguish tumour samples from matched normal samples using a machine-learning classification approach.
 
-**Can gene-expression patterns distinguish colorectal tumour tissue from normal colorectal tissue?**
+### Research question
 
-The project also aimed to identify biologically relevant pathways associated with the observed expression differences and explore whether machine-learning methods could classify the two tissue groups.
+Can gene-expression profiles distinguish colorectal tumour tissue from matched normal colorectal tissue?
 
-### 2. Materials and Methods
+### Objectives
 
-#### 2.1 Data source and sample selection
+1. Retrieve and prepare publicly available TCGA-COAD gene-expression data.
+2. Perform differential gene-expression analysis using DESeq2.
+3. Visualise expression patterns using volcano plots, principal component analysis and heatmaps.
+4. Identify enriched biological pathways using gene set enrichment analysis.
+5. Explore tumour-versus-normal classification using logistic regression and patient-grouped cross-validation.
+6. Evaluate the classification results using a patient-level permutation test.
 
-RNA-sequencing gene-count data were obtained from The Cancer Genome Atlas Colon Adenocarcinoma project (TCGA-COAD) through the Genomic Data Commons.
+---
 
-The analysis focused on primary tumour and solid tissue normal samples.
+## 2. Materials and Methods
 
-A matched-patient design was used to reduce the influence of between-patient variability.
+### 2.1 Data source and sample selection
 
-The final dataset contained:
+The dataset was obtained from The Cancer Genome Atlas Colon Adenocarcinoma project (TCGA-COAD) through the National Cancer Institute's Genomic Data Commons (GDC).
 
-- 24 primary tumour samples.
-- 24 solid tissue normal samples.
-- 24 matched patients.
-- 48 total samples.
+Data were retrieved using the TCGAbiolinks R package.
 
-Gene-expression counts were obtained from the STAR gene-count workflow. Unstranded raw counts were used for differential-expression analysis.
+The selected data consisted of gene-expression quantification files generated through the GDC STAR - Counts workflow. These processed gene-count files were used as the input for downstream analysis. Raw FASTQ sequencing files were not independently processed as part of this TCGA analysis.
 
-#### 2.2 Differential gene-expression analysis
+The initial GDC query included primary tumour and solid tissue normal samples. Sample selection was performed to obtain matched tumour and normal samples from the same patients.
 
-Differential gene expression was analysed using DESeq2 in R.
+The final dataset consisted of:
 
-Genes with insufficient expression were filtered before statistical analysis. A paired experimental design was used:
+| Sample category | Number |
+|---|---:|
+| Primary tumour | 24 |
+| Solid tissue normal | 24 |
+| Total samples | 48 |
+| Unique matched patients | 24 |
+
+Each patient contributed one primary tumour sample and one corresponding normal tissue sample.
+
+The resulting count matrix contained 60,660 gene-level rows and 48 sample columns before filtering.
+
+### 2.2 Data preparation and quality control
+
+Gene-count files were imported and combined into a gene-by-sample count matrix.
+
+The unstranded gene-count column from the GDC STAR - Counts files was used for differential-expression analysis.
+
+The sample metadata included patient identifiers and sample conditions. Patient identifiers were used to maintain the pairing between tumour and normal samples.
+
+Genes with very low expression were filtered before differential-expression analysis.
+
+After filtering, 39,814 genes were retained for the DESeq2 analysis.
+
+The final count matrix and sample metadata were saved for subsequent analysis.
+
+### 2.3 Differential gene-expression analysis
+
+Differential gene-expression analysis was performed using the DESeq2 package in R.
+
+A paired experimental design was used:
 
 `~ patient_id + condition`
 
-Solid tissue normal samples were used as the reference condition, allowing positive log2 fold changes to represent higher expression in tumour tissue.
+This design accounts for patient-specific differences when comparing tumour and normal tissue from the same individuals.
 
-Genes were considered statistically significant when their Benjamini-Hochberg adjusted p-value was below 0.05.
+The condition factor was defined with solid tissue normal as the reference level and primary tumour as the comparison condition.
 
-A more stringent threshold combining adjusted p-value below 0.05 and absolute log2 fold change of at least 1 was also used to identify genes with larger expression differences.
+Consequently:
 
-#### 2.3 Gene annotation and pathway enrichment
+- Positive log2 fold-change values indicate higher expression in tumour tissue.
+- Negative log2 fold-change values indicate lower expression in tumour tissue.
 
-Gene identifiers were annotated with corresponding gene symbols.
+Genes were considered statistically significant when the adjusted p-value was below 0.05.
 
-Gene set enrichment analysis was performed using the fgsea package and the MSigDB Hallmark gene-set collection.
+A more stringent threshold of an adjusted p-value below 0.05 and an absolute log2 fold change of at least 1 was used to identify the reported upregulated and downregulated gene sets.
 
-Genes were ranked using their differential-expression statistics. Enrichment was assessed using normalized enrichment scores (NES) and adjusted p-values.
+Differential-expression results were visualised using a volcano plot.
 
-Positive NES values indicated enrichment towards tumour-associated expression, while negative NES values indicated enrichment towards normal-associated expression.
+### 2.4 Gene annotation and pathway enrichment
 
-Pathways with adjusted p-values below 0.05 were considered statistically significant.
+Gene identifiers were annotated using the `org.Hs.eg.db` annotation database.
 
-#### 2.4 Exploratory expression analysis
+Gene set enrichment analysis was performed using the fgsea package and the Molecular Signatures Database (MSigDB) Hallmark gene-set collection.
 
-Variance-stabilizing transformation was applied to the expression-count data.
+Genes were ranked using their differential-expression statistics.
 
-Principal component analysis was used to explore overall sample-level expression variation.
+Pathways were considered significantly enriched when their adjusted p-value was below 0.05.
 
-A sample clustering heatmap was generated using the 50 most variable genes to investigate similarities and differences between samples.
+The Normalised Enrichment Score (NES) was used to interpret enrichment direction:
 
-#### 2.5 Machine-learning analysis
+- Positive NES: enrichment towards genes with higher expression in tumour tissue.
+- Negative NES: enrichment towards genes with higher expression in normal tissue.
 
-An exploratory binary classification model was developed using Python and scikit-learn.
+### 2.5 Exploratory machine-learning analysis
 
-The classification task involved distinguishing primary tumour samples from solid tissue normal samples.
+Machine learning was used to explore whether gene-expression profiles could distinguish primary tumour samples from normal tissue samples.
 
-The dataset contained 60,660 gene-expression features before preprocessing.
+The analysis used variance-stabilised expression data and logistic regression implemented in Python using scikit-learn.
 
-The machine-learning pipeline included:
+The dataset consisted of 48 samples from 24 patients.
 
-- Median imputation.
-- Removal of constant features.
-- Selection of the 50 highest-scoring features using SelectKBest.
-- Standard scaling.
-- Logistic regression with class balancing.
+A pipeline was constructed containing:
 
-A five-fold StratifiedGroupKFold strategy was used, with patient identifiers serving as groups. This ensured that samples belonging to the same patient were not divided between training and testing folds.
+1. Median-value imputation.
+2. Removal of zero-variance features.
+3. Univariate feature selection using ANOVA F-statistics.
+4. Standardisation of selected features.
+5. Logistic regression classification.
 
-Feature selection and model fitting were performed within each training fold.
+The feature-selection step retained the 50 highest-scoring gene features within each training fold.
 
-#### 2.6 Permutation testing
+StratifiedGroupKFold cross-validation was used to maintain class balance while grouping samples by patient.
 
-A permutation test with 1,000 iterations was performed to evaluate whether classification performance exceeded that expected from randomised labels.
+This ensured that tumour and normal samples from the same patient were not distributed between training and testing folds.
 
-Labels were randomly flipped within matched patient pairs, preserving the paired structure of the dataset.
+### 2.6 Permutation testing
 
-The empirical p-value was calculated by comparing the observed ROC-AUC with the distribution of ROC-AUC values obtained from the permuted datasets.
+A patient-level permutation test was conducted to assess whether the observed classification performance was greater than expected under randomly reassigned condition labels.
 
-### 3. Results
+The tumour and normal labels were swapped together within each patient pair, preserving the paired structure and class balance.
 
-#### 3.1 Differential gene expression
+A total of 1,000 permutations were performed.
 
-After filtering, 39,814 genes were included in the differential-expression analysis.
+The observed ROC-AUC was compared with the distribution of ROC-AUC values obtained from the permuted datasets.
 
-A total of 15,574 genes had adjusted p-values below 0.05.
+The empirical p-value was calculated using the permutation results with a correction of one added to the numerator and denominator.
 
-Using the additional absolute log2 fold-change threshold of 1, 8,063 genes were identified:
+### 2.7 Software and computational environment
 
-- 3,010 upregulated genes.
-- 5,053 downregulated genes.
+The analysis was performed using:
 
-Among the genes with the strongest statistical evidence of differential expression were:
+| Software | Version |
+|---|---|
+| macOS | Sonoma 14.3.1 |
+| R | 4.4.2 |
+| Python | 3.11 |
+| Bioconductor | 3.20 |
+| Git | 2.39.3 |
 
-| Gene | Log2 fold change | Direction |
-|---|---:|---|
-| KRT80 | +6.89 | Upregulated |
-| TRIB3 | +3.54 | Upregulated |
-| CA7 | -7.34 | Downregulated |
-| SIM2 | +8.01 | Upregulated |
-| ESM1 | +5.67 | Upregulated |
-| OTOP2 | -9.78 | Downregulated |
-| CDH3 | +6.16 | Upregulated |
-| OSBPL3 | +2.05 | Upregulated |
-| CLEC3B | -4.21 | Downregulated |
-| BEST4 | -5.99 | Downregulated |
+Important R packages included DESeq2, TCGAbiolinks, fgsea, msigdbr, ggplot2 and org.Hs.eg.db.
 
-These findings demonstrate substantial expression differences between tumour and normal colorectal tissue.
+Important Python packages included pandas, NumPy, SciPy, scikit-learn, matplotlib and seaborn.
 
-#### 3.2 Hallmark pathway enrichment
+Additional software and package information is documented in `reports/session-info.txt`.
 
-GSEA identified 25 significantly enriched Hallmark pathways.
+---
 
-Several pathways showed strong positive enrichment scores towards tumour-associated expression.
+## 3. Results
 
-The leading positively enriched pathways included:
+### 3.1 Differential gene expression
 
-| Pathway | Normalized enrichment score |
+Following low-expression filtering, 39,814 genes were retained for differential-expression analysis.
+
+Using an adjusted p-value threshold of 0.05, 15,574 genes were identified as statistically significant.
+
+Applying the additional absolute log2 fold-change threshold of at least 1 identified 8,063 genes:
+
+| Differential-expression category | Number of genes |
 |---|---:|
-| E2F targets | +3.32 |
-| MYC targets V1 | +3.14 |
-| G2M checkpoint | +2.98 |
-| MYC targets V2 | +2.91 |
-| Unfolded protein response | +2.48 |
-| mTORC1 signalling | +2.30 |
-| DNA repair | +2.14 |
+| Upregulated in tumour | 3,010 |
+| Downregulated in tumour | 5,053 |
+| Total | 8,063 |
 
-These results indicate increased representation of gene-expression programmes associated with cell-cycle regulation, proliferation, cellular stress responses and DNA repair in tumour samples.
+Several genes showed substantial expression differences between tumour and normal tissue.
 
-Several pathways showed negative enrichment scores, indicating enrichment towards normal-associated expression:
+Examples among the most statistically significant results included:
 
-| Pathway | Normalized enrichment score |
-|---|---:|
-| Oxidative phosphorylation | -2.12 |
-| Adipogenesis | -2.08 |
-| Fatty acid metabolism | -2.04 |
+| Gene | Log2 fold change | Adjusted p-value |
+|---|---:|---:|
+| KRT80 | +6.89 | 7.47 × 10⁻¹⁴¹ |
+| TRIB3 | +3.54 | 2.95 × 10⁻¹²² |
+| CA7 | -7.34 | 4.07 × 10⁻¹¹⁵ |
+| SIM2 | +8.01 | 5.16 × 10⁻¹¹⁰ |
+| ESM1 | +5.67 | 1.74 × 10⁻¹⁰⁷ |
 
-These findings suggest differences in metabolic gene-expression programmes between tumour and normal tissue.
+Positive fold changes indicate higher expression in tumour tissue, whereas negative fold changes indicate lower expression.
 
-#### 3.3 Principal component analysis and sample clustering
+### 3.2 Volcano plot
 
-PCA was performed to examine overall variation in gene-expression profiles.
+The volcano plot illustrates the relationship between log2 fold change and statistical significance.
 
-The PCA plot showed separation between tumour and normal samples, suggesting that the two tissue groups had distinct expression profiles.
+Genes passing the adjusted p-value and fold-change thresholds were classified as upregulated or downregulated.
 
-A sample-level heatmap generated using the 50 most variable genes also showed broad clustering patterns corresponding to tumour and normal tissue groups.
+The plot showed substantial differences in gene-expression patterns between primary tumour and normal tissue.
 
-Together, these exploratory visualisations support the differential-expression findings.
+**Figure 1. Differential gene-expression volcano plot**
 
-#### 3.4 Machine-learning classification
+![Volcano plot](../figures/TCGA_COAD_volcano_plot.png)
 
-Logistic regression was evaluated using five-fold patient-grouped cross-validation.
+### 3.3 Principal component analysis
 
-The model achieved the following overall results:
+Principal component analysis (PCA) was performed to explore the overall variation in gene-expression profiles.
+
+The PCA visualisation showed separation between primary tumour and normal tissue samples, indicating substantial differences in their transcriptomic profiles.
+
+**Figure 2. Principal component analysis**
+
+![PCA plot](../figures/TCGA_COAD_PCA.png)
+
+### 3.4 Sample-level expression heatmap
+
+A heatmap was generated using the 50 most variable genes to visualise expression patterns across the 48 samples.
+
+The heatmap demonstrated distinct expression patterns across tumour and normal tissue samples.
+
+**Figure 3. Sample-level expression heatmap**
+
+![Sample heatmap](../figures/TCGA_COAD_sample_heatmap.png)
+
+### 3.5 Hallmark pathway enrichment
+
+Gene set enrichment analysis identified 25 significantly enriched Hallmark pathways at an adjusted p-value below 0.05.
+
+Several pathways associated with cell proliferation and cancer-related biological activity showed positive enrichment scores.
+
+Examples of positively enriched pathways included:
+
+| Hallmark pathway | NES | Adjusted p-value |
+|---|---:|---:|
+| E2F targets | +3.32 | 5.00 × 10⁻⁴⁹ |
+| MYC targets V1 | +3.14 | 1.32 × 10⁻⁴⁰ |
+| G2M checkpoint | +2.98 | 6.47 × 10⁻³⁴ |
+| MYC targets V2 | +2.91 | 6.54 × 10⁻¹⁹ |
+| mTORC1 signalling | +2.30 | 1.49 × 10⁻¹⁴ |
+
+These pathways are associated with cell-cycle regulation, proliferation and cellular growth.
+
+Several pathways showed negative enrichment scores, including:
+
+| Hallmark pathway | NES | Adjusted p-value |
+|---|---:|---:|
+| Oxidative phosphorylation | -2.12 | 9.86 × 10⁻¹² |
+| Adipogenesis | -2.08 | 6.04 × 10⁻¹¹ |
+| Fatty acid metabolism | -2.04 | 3.71 × 10⁻⁹ |
+
+Negative enrichment scores indicate enrichment towards genes with relatively higher expression in normal tissue.
+
+**Figure 4. Hallmark pathway enrichment analysis**
+
+![Hallmark GSEA](../figures/TCGA_COAD_Hallmark_GSEA.png)
+
+### 3.6 Machine-learning classification
+
+Logistic regression was used to explore the ability of gene-expression profiles to distinguish tumour from normal tissue.
+
+The model was evaluated using five-fold stratified group cross-validation, with patient identifiers used as grouping variables.
+
+The observed results were:
 
 | Metric | Result |
 |---|---:|
@@ -192,86 +273,129 @@ The model achieved the following overall results:
 | F1-score | 1.00 |
 | ROC-AUC | 1.00 |
 
-The model achieved perfect classification performance across the five cross-validation folds.
+All five test folds achieved an accuracy of 1.00.
 
-These results indicate that the selected expression features strongly distinguished tumour from normal samples in this dataset. However, the small number of patients and single-cohort design limit the generalisability of this performance.
+The confusion matrix showed that all samples were correctly classified in the cross-validation predictions.
 
-#### 3.5 Permutation testing
+**Figure 5. Machine-learning confusion matrix**
 
-The permutation test was performed using 1,000 iterations.
+![Confusion matrix](../figures/machine_learning_corrected/TCGA_COAD_ML_corrected_confusion_matrix.png)
 
-The results were:
+### 3.7 Permutation testing
 
-| Measurement | Result |
+A total of 1,000 patient-level permutations were performed.
+
+The observed ROC-AUC was 1.00.
+
+The permutation distribution produced the following results:
+
+| Permutation statistic | Result |
 |---|---:|
-| Observed ROC-AUC | 1.0000 |
+| Number of permutations | 1,000 |
+| Observed ROC-AUC | 1.000 |
 | Mean permuted ROC-AUC | 0.4956 |
 | Minimum permuted ROC-AUC | 0.0990 |
 | Maximum permuted ROC-AUC | 0.8733 |
-| Number of permutations | 1,000 |
-| Empirical p-value | 0.001 |
+| Empirical p-value | 0.0010 |
 
-None of the 1,000 permuted datasets achieved an ROC-AUC equal to or greater than the observed ROC-AUC.
+None of the 1,000 permuted ROC-AUC values reached or exceeded the observed ROC-AUC.
 
-This suggests that the observed classification performance was unlikely to arise from random assignment of tumour and normal labels under the permutation procedure used.
+The empirical p-value was therefore 0.001 using the plus-one correction.
 
-### 4. Discussion
+This suggests that the observed classification performance was unlikely to arise from random reassignment of the patient-pair labels under the permutation procedure.
 
-The analysis identified substantial transcriptomic differences between colorectal tumour and normal tissue.
+**Figure 6. Patient-level permutation test**
 
-The enrichment of E2F targets, MYC targets and G2M checkpoint pathways suggests that tumour-associated expression profiles contained strong cell-cycle and proliferation-related signals.
+![Permutation test](../figures/machine_learning_corrected/TCGA_COAD_ML_permutation_test.png)
 
-The enrichment of DNA-repair-related genes also indicates differences in genomic maintenance programmes between the two tissue groups.
+---
 
-In contrast, the negative enrichment scores for oxidative phosphorylation and fatty acid metabolism suggest differences in metabolic gene-expression patterns.
+## 4. Discussion
 
-The PCA and clustering results provided additional exploratory evidence that tumour and normal samples had distinguishable expression profiles.
+The analysis identified substantial differences in gene-expression profiles between colorectal tumour tissue and matched normal tissue.
 
-The machine-learning analysis further demonstrated that expression features could separate the two groups within the available matched-patient cohort. The permutation test provided additional evidence that the observed classification performance was associated with the original labels rather than randomised labels.
+The differential-expression analysis identified 8,063 genes passing both the adjusted p-value and fold-change thresholds.
 
-Nevertheless, these findings should be interpreted cautiously. The analysis involved only 24 matched patients from one TCGA project. Furthermore, the variance-stabilizing transformation used for machine learning was calculated once across all 48 samples before cross-validation. Although this transformation was performed without using the condition labels, it means that preprocessing was not fully independent within each validation fold.
+Pathway enrichment analysis highlighted increased representation of E2F targets, MYC targets and G2M checkpoint pathways in tumour-associated expression patterns. These findings are consistent with increased cell-cycle and proliferative activity.
 
-The results therefore represent exploratory classification performance rather than independent validation.
+Conversely, oxidative phosphorylation, adipogenesis and fatty acid metabolism showed enrichment towards the normal tissue-associated expression profile.
 
-### 5. Limitations
+The exploratory machine-learning analysis achieved perfect classification metrics across the five patient-grouped cross-validation folds.
 
-Several limitations should be considered:
+The patient-level permutation test also produced a low empirical p-value, indicating that the observed separation was unlikely to result from random label assignment under the tested procedure.
 
-1. **Sample size:** The analysis included only 24 matched patient pairs, limiting the statistical and machine-learning generalisability of the findings.
+However, these results must be interpreted cautiously.
 
-2. **Single-cohort analysis:** All samples originated from TCGA-COAD. Independent datasets were not used for external validation.
+The dataset contains only 24 matched patient pairs, and each cross-validation test fold contained approximately four or five samples. Consequently, the performance estimates may be unstable and may not generalise to other patient populations.
 
-3. **Preprocessing:** The variance-stabilizing transformation for machine learning was calculated across all samples before cross-validation. Future work should incorporate preprocessing independently within each training fold.
+Furthermore, variance-stabilising transformation was calculated once using all 48 samples before cross-validation. Although this transformation did not use condition labels, it means that preprocessing was not entirely independent between training and testing folds.
 
-4. **Classification performance:** Perfect cross-validation performance does not establish clinical diagnostic utility, particularly with a small dataset.
+The permutation test evaluates the strength of the observed association within this dataset. It does not establish external generalisability or clinical diagnostic performance.
 
-5. **Biological interpretation:** Gene-set enrichment reflects coordinated expression patterns and does not directly demonstrate changes in protein activity or functional pathway activation.
+---
 
-6. **Clinical relevance:** The project did not evaluate patient outcomes, treatment response or clinical diagnostic performance.
+## 5. Limitations
 
-### 6. Conclusion
+Several limitations should be considered when interpreting the results.
 
-This project used publicly available RNA-sequencing data to investigate gene-expression differences between colorectal tumour and normal tissue.
+1. **Small cohort size:** The analysis included only 24 matched patient pairs, limiting the statistical power and generalisability of the machine-learning evaluation.
 
-The paired differential-expression analysis identified thousands of significantly altered genes, while pathway enrichment highlighted differences in cell-cycle regulation, MYC and E2F-associated programmes, DNA repair and metabolic processes.
+2. **Lack of external validation:** The classification model was not evaluated using an independent external dataset.
 
-PCA and sample clustering provided additional evidence of distinct expression patterns between the two tissue groups.
+3. **Preprocessing across samples:** Variance-stabilising transformation was calculated once across all 48 samples before cross-validation. Although condition labels were not used in this transformation, the procedure was not fully fold-independent.
 
-An exploratory logistic-regression model achieved an ROC-AUC of 1.00 in patient-grouped cross-validation. A 1,000-iteration permutation test produced an empirical p-value of 0.001.
+4. **Exploratory machine learning:** Perfect classification metrics should not be interpreted as evidence of clinical diagnostic performance.
 
-Overall, the project demonstrates the application of RNA-seq data processing, statistical analysis, pathway enrichment, visualisation and exploratory machine learning to a cancer transcriptomics dataset.
+5. **Data processing scope:** The project used processed STAR gene-count files retrieved from GDC rather than independently processing raw FASTQ sequencing files.
 
-Further work using larger independent cohorts and fully fold-specific preprocessing would be required to assess the reproducibility and generalisability of these findings.
+6. **Biological interpretation:** Enrichment results indicate associations with gene-expression patterns and do not independently establish causal biological mechanisms.
 
-### 7. Software and Data Resources
+Future work could include a larger cohort, independent validation datasets and a fully fold-independent preprocessing workflow.
 
-- The Cancer Genome Atlas (TCGA), Colon Adenocarcinoma project (TCGA-COAD).
-- Genomic Data Commons (GDC).
-- R and Bioconductor.
-- DESeq2.
-- fgsea.
-- MSigDB Hallmark gene sets.
-- Python.
-- pandas and NumPy.
-- scikit-learn.
-- Matplotlib and Seaborn.
+---
+
+## 6. Conclusion
+
+This project demonstrated a computational workflow for investigating colorectal cancer transcriptomic data using R and Python.
+
+Differential-expression analysis identified substantial gene-expression differences between matched tumour and normal tissue samples.
+
+Hallmark pathway enrichment highlighted biological patterns associated with cell-cycle regulation, proliferation and metabolic processes.
+
+Exploratory machine-learning analysis achieved perfect classification performance within the evaluated cross-validation folds, and patient-level permutation testing supported the observation that the classification signal was unlikely to arise from random label reassignment.
+
+Nevertheless, the small sample size, absence of external validation and preprocessing limitations mean that these findings should be considered exploratory.
+
+Overall, the project provided practical experience in public cancer transcriptomic data retrieval, gene-expression analysis, pathway enrichment, statistical evaluation, machine learning and reproducible computational research.
+
+---
+
+## 7. Reproducibility and data availability
+
+The analysis scripts, processed data files, sample metadata, result tables and figures are organised within the project repository.
+
+The reproducibility instructions are provided in `REPRODUCIBILITY.md`.
+
+The original TCGA-COAD data can be accessed through the National Cancer Institute's Genomic Data Commons:
+
+https://portal.gdc.cancer.gov/
+
+The complete project is available on GitHub:
+
+https://github.com/Keith260117/colorectal-cancer-transcriptomics
+
+---
+
+## 8. References
+
+Full bibliographic details and DOI links for the publications and software resources cited in this report are provided in:
+
+[REFERENCES.md](../references/REFERENCES.md)
+
+The numbered references cover the TCGA dataset, Genomic Data Commons, TCGAbiolinks, STAR, DESeq2, fgsea, MSigDB Hallmark gene sets and scikit-learn.
+
+---
+
+**Author:** Keith Menezes  
+**Project:** Colorectal Cancer Transcriptomic Analysis  
+**Repository:** https://github.com/Keith260117/colorectal-cancer-transcriptomics
