@@ -13,7 +13,9 @@ Colorectal cancer is a major cause of cancer-related morbidity and mortality wor
 
 RNA sequencing (RNA-seq) enables the investigation of gene-expression patterns across biological conditions. Differential gene-expression analysis can identify genes with different expression levels between tumour and normal tissue, while pathway enrichment analysis can highlight biological processes represented among these changes.
 
-The purpose of this project was to investigate gene-expression differences between colorectal tumour and normal tissue using publicly available data from The Cancer Genome Atlas (TCGA).
+The Cancer Genome Atlas (TCGA) has generated extensive molecular and genomic datasets to support cancer research, including comprehensive molecular characterisation of colorectal cancer [1].
+
+The purpose of this project was to investigate gene-expression differences between colorectal tumour and normal tissue using publicly available data from The Cancer Genome Atlas.
 
 The project also explored whether gene-expression profiles could distinguish tumour samples from matched normal samples using a machine-learning classification approach.
 
@@ -36,11 +38,11 @@ Can gene-expression profiles distinguish colorectal tumour tissue from matched n
 
 ### 2.1 Data source and sample selection
 
-The dataset was obtained from The Cancer Genome Atlas Colon Adenocarcinoma project (TCGA-COAD) through the National Cancer Institute's Genomic Data Commons (GDC).
+The dataset was obtained from The Cancer Genome Atlas Colon Adenocarcinoma project (TCGA-COAD) through the National Cancer Institute's Genomic Data Commons (GDC), a repository developed to facilitate access to cancer genomic data [1, 2].
 
-Data were retrieved using the TCGAbiolinks R package.
+Data were retrieved using the TCGAbiolinks R package, which provides an interface for querying and downloading TCGA data from the GDC [3].
 
-The selected data consisted of gene-expression quantification files generated through the GDC STAR - Counts workflow. These processed gene-count files were used as the input for downstream analysis. Raw FASTQ sequencing files were not independently processed as part of this TCGA analysis.
+The selected data consisted of gene-expression quantification files generated through the GDC STAR - Counts workflow. These processed gene-count files were used as the input for downstream analysis. The GDC workflow uses STAR-based RNA-seq processing [4]. Raw FASTQ sequencing files were not independently processed as part of this TCGA analysis.
 
 The initial GDC query included primary tumour and solid tissue normal samples. Sample selection was performed to obtain matched tumour and normal samples from the same patients.
 
@@ -73,7 +75,7 @@ The final count matrix and sample metadata were saved for subsequent analysis.
 
 ### 2.3 Differential gene-expression analysis
 
-Differential gene-expression analysis was performed using the DESeq2 package in R.
+Differential gene-expression analysis was performed using the DESeq2 package in R [5].
 
 A paired experimental design was used:
 
@@ -98,7 +100,7 @@ Differential-expression results were visualised using a volcano plot.
 
 Gene identifiers were annotated using the `org.Hs.eg.db` annotation database.
 
-Gene set enrichment analysis was performed using the fgsea package and the Molecular Signatures Database (MSigDB) Hallmark gene-set collection.
+Gene set enrichment analysis was performed using the fgsea package [6] and the Molecular Signatures Database (MSigDB) Hallmark gene-set collection [7].
 
 Genes were ranked using their differential-expression statistics.
 
@@ -113,7 +115,7 @@ The Normalised Enrichment Score (NES) was used to interpret enrichment direction
 
 Machine learning was used to explore whether gene-expression profiles could distinguish primary tumour samples from normal tissue samples.
 
-The analysis used variance-stabilised expression data and logistic regression implemented in Python using scikit-learn.
+The analysis used variance-stabilised expression data and logistic regression implemented in Python using scikit-learn [8].
 
 The dataset consisted of 48 samples from 24 patients.
 
@@ -251,7 +253,7 @@ Several pathways showed negative enrichment scores, including:
 | Adipogenesis | -2.08 | 6.04 × 10⁻¹¹ |
 | Fatty acid metabolism | -2.04 | 3.71 × 10⁻⁹ |
 
-Negative enrichment scores indicate enrichment towards genes with relatively higher expression in normal tissue.
+Negative enrichment scores indicate enrichment towards the normal tissue-associated expression profile.
 
 **Figure 4. Hallmark pathway enrichment analysis**
 
@@ -388,11 +390,18 @@ https://github.com/Keith260117/colorectal-cancer-transcriptomics
 
 ## 8. References
 
-Full bibliographic details and DOI links for the publications and software resources cited in this report are provided in:
+Full bibliographic details and DOI links for the publications and software resources cited in this report are provided in [REFERENCES.md](../references/REFERENCES.md).
 
-[REFERENCES.md](../references/REFERENCES.md)
+The numbered references correspond to the following sources:
 
-The numbered references cover the TCGA dataset, Genomic Data Commons, TCGAbiolinks, STAR, DESeq2, fgsea, MSigDB Hallmark gene sets and scikit-learn.
+1. The Cancer Genome Atlas Network (2012) — Comprehensive molecular characterisation of human colon and rectal cancer.
+2. Grossman et al. (2016) — Toward a shared vision for cancer genomic data.
+3. Colaprico et al. (2016) — TCGAbiolinks.
+4. Dobin et al. (2013) — STAR: Ultrafast universal RNA-seq aligner.
+5. Love et al. (2014) — DESeq2.
+6. Korotkevich et al. (2019) — Fast gene set enrichment analysis.
+7. Liberzon et al. (2015) — MSigDB Hallmark gene-set collection.
+8. Pedregosa et al. (2011) — Scikit-learn.
 
 ---
 
