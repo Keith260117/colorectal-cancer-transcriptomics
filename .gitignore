@@ -1,0 +1,33 @@
+# Python virtual environment
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+
+# macOS system files
+.DS_Store
+
+# Downloaded GDC source data
+GDCdata/
+
+# R workspace snapshots
+*.RData
+*.rda
+.Rhistory
+
+# Temporary files
+*.tmp
+*.log
+
+# Large intermediate expression datasets
+data/processed/TCGA_COAD_ML_expression.csv
+data/processed/TCGA_COAD_ML_expression_all_genes.csv
+data/processed/TCGA_COAD_ML_expression_top500.csv
+
+# Keep the corrected ML dataset locally for now
+# We will decide whether to publish it separately
+# Older exploratory machine-learning outputs
+/figures/TCGA_COAD_ML_confusion_matrix.png
+/results/machine_learning/TCGA_COAD_ML_predictions.csv
+/results/machine_learning/TCGA_COAD_ML_fold_results.csv
+/results/machine_learning/TCGA_COAD_ML_metrics.csv

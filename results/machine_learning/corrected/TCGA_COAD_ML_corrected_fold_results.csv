@@ -1,0 +1,6 @@
+fold,training_patients,testing_patients,genes_after_constant_filter,genes_selected,accuracy
+1,19,5,49902,50,1.0
+2,19,5,50057,50,1.0
+3,19,5,49069,50,1.0
+4,19,5,49988,50,1.0
+5,20,4,50139,50,1.0

@@ -1,0 +1,2 @@
+observed_roc_auc,mean_permuted_roc_auc,minimum_permuted_roc_auc,maximum_permuted_roc_auc,number_of_permutations,empirical_p_value
+1.0,0.49555034722222224,0.09895833333333333,0.8732638888888888,1000,0.000999000999000999
