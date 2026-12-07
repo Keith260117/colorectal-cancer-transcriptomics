@@ -6,20 +6,24 @@ This document describes the software environment, data organisation and analysis
 
 The repository contains processed gene-expression data, sample metadata, R and Python analysis scripts, result tables, visualisations and the final analysis report.
 
-The original GDC source files are not included in this repository.
+**Important:** The repository does not contain the original GDC STAR count files. Therefore, the repository supports reproduction of selected downstream analyses from the included processed data, but it is not a complete raw-data-to-results pipeline.
 
 ## 2. Data source
 
-The dataset was obtained from The Cancer Genome Atlas (TCGA) through the NCI Genomic Data Commons.
+The dataset was obtained from The Cancer Genome Atlas (TCGA) through the National Cancer Institute's Genomic Data Commons (GDC).
 
 - Project: TCGA-COAD
 - Data category: Transcriptome Profiling
 - Data type: Gene Expression Quantification
 - Workflow: STAR - Counts
-- Samples: 48
+- Total samples: 48
+- Primary tumour samples: 24
+- Solid tissue normal samples: 24
 - Matched patients: 24
 
-The analysis uses 24 primary tumour samples and 24 matched solid tissue normal samples.
+The analysis uses matched tumour and normal samples from the same patients.
+
+Data portal: https://portal.gdc.cancer.gov/
 
 ## 3. Software environment
 
@@ -27,15 +31,13 @@ The analysis was performed on an Apple Silicon Mac running macOS Sonoma.
 
 | Software | Version |
 |---|---|
+| macOS | Sonoma 14.3.1 |
 | R | 4.4.2 |
 | Python | 3.11 |
 | Bioconductor | 3.20 |
-| Salmon | 2.8.0 |
 | Git | 2.39.3 |
 
-### R packages
-
-The main R packages used include:
+### Main R packages
 
 - TCGAbiolinks
 - DESeq2
@@ -49,9 +51,7 @@ The main R packages used include:
 - AnnotationDbi
 - org.Hs.eg.db
 
-### Python packages
-
-The main Python packages include:
+### Main Python packages
 
 - pandas
 - NumPy
@@ -61,6 +61,8 @@ The main Python packages include:
 - seaborn
 
 Python dependencies are listed in `requirements.txt`.
+
+The R package environment is documented in `reports/session-info.txt`.
 
 ## 4. Repository data files
 
@@ -82,68 +84,98 @@ Contains sample identifiers, patient identifiers and sample conditions.
 
 `data/metadata/TCGA_COAD_candidate_files.csv`
 
-Records the selected GDC file information used during data preparation.
+Records selected GDC file information used during data preparation.
 
 ## 5. Analysis workflow
 
-The scripts are organised into R and Python components.
+The project combines R-based transcriptomic analysis with Python-based exploratory machine learning.
 
 ### R analysis
 
-Run the following scripts from the project root directory in R.
+The R scripts perform downstream analysis using the processed expression data and analysis results included in the repository.
 
-**Differential expression and visualisation**
+Relevant scripts include:
 
-1. `scripts/R/06_volcano_plot.R`
-2. `scripts/R/07_pathway_enrichment.R`
-3. `scripts/R/08_pca_analysis.R`
-4. `scripts/R/09_sample_heatmap.R`
+- `scripts/R/06_volcano_plot.R` — differential-expression visualisation.
+- `scripts/R/07_pathway_enrichment.R` — Hallmark pathway enrichment analysis.
+- `scripts/R/08_pca_analysis.R` — principal component analysis.
+- `scripts/R/09_sample_heatmap.R` — sample-level expression heatmap.
+- `scripts/R/11_export_ml_data_corrected.R` — preparation and export of the machine-learning expression matrix.
 
-**Machine-learning data preparation**
+The repository also includes differential-expression result tables generated during the earlier DESeq2 analysis.
 
-5. `scripts/R/11_export_ml_data_corrected.R`
-
-The corrected expression matrix is already included in the repository. This script is provided to document the transformation and export process.
+These downstream scripts should not be interpreted as a complete replacement for the original GDC download and sample-preparation workflow.
 
 ### Python analysis
 
-Activate the Python virtual environment and run the following commands from the project root:
+The Python scripts perform exploratory classification and permutation testing.
 
-```bash
-source .venv/bin/activate
+- `scripts/python/10_machine_learning.py` — logistic regression with patient-grouped cross-validation.
+- `scripts/python/11_permutation_test.py` — patient-level permutation testing.
+- `scripts/python/12_summarize_results.py` — summary of analysis results.
 
-python scripts/python/10_machine_learning.py
+## 6. Running the analyses
 
-python scripts/python/11_permutation_test.py
+Run commands from the project root directory.
 
-python scripts/python/12_summarize_results.py
-```
+### R
 
-The machine-learning script performs patient-grouped cross-validation. The permutation script evaluates the observed ROC-AUC against patient-level label permutations. The summary script collects key analysis results.
-
-## 6. Running R scripts
-
-From the project root in an R session:
+Open an R session and set the project directory:
 
 ```r
 setwd("~/Desktop/colorectal-cancer-transcriptomics")
+```
 
+Run the relevant downstream analysis scripts:
+
+```r
 source("scripts/R/06_volcano_plot.R")
 source("scripts/R/07_pathway_enrichment.R")
 source("scripts/R/08_pca_analysis.R")
 source("scripts/R/09_sample_heatmap.R")
+source("scripts/R/11_export_ml_data_corrected.R")
 ```
 
-The scripts require the relevant R packages to be installed.
+The required R packages must be installed.
 
-## 7. Reproducibility considerations
+### Python
 
-- The differential-expression analysis uses a paired design to account for patient identity.
-- The machine-learning cross-validation groups samples by patient to prevent samples from the same patient appearing in both training and test folds.
-- Feature selection, imputation, scaling and model fitting are performed within the training-fold pipeline.
-- Variance-stabilising transformation was calculated once across all 48 samples before cross-validation, without using condition labels. This means the preprocessing was not entirely independent across folds.
-- The machine-learning analysis uses a relatively small cohort and should be interpreted as exploratory.
+Activate the virtual environment:
+
+```bash
+source .venv/bin/activate
+```
+
+Run the machine-learning analysis:
+
+```bash
+python scripts/python/10_machine_learning.py
+```
+
+Run the permutation test:
+
+```bash
+python scripts/python/11_permutation_test.py
+```
+
+Run the results summary:
+
+```bash
+python scripts/python/12_summarize_results.py
+```
+
+The scripts require the processed data files and dependencies described above.
+
+## 7. Reproducibility considerations and limitations
+
+- Differential-expression analysis used a paired design accounting for patient identity.
+- Machine-learning cross-validation grouped samples by patient to prevent samples from the same patient appearing in both training and testing folds.
+- Feature selection, imputation, scaling and model fitting were performed within the training-fold pipeline.
+- Variance-stabilising transformation was calculated once across all 48 samples before cross-validation, without using condition labels. Consequently, preprocessing was not entirely independent across folds.
+- The machine-learning analysis uses a relatively small cohort of 24 matched patients.
+- Each cross-validation test fold contained only four or five samples.
 - No independent external validation cohort was used.
+- The machine-learning results are exploratory and do not establish clinical diagnostic performance.
 
 ## 8. Expected outputs
 
@@ -155,11 +187,15 @@ Analysis outputs are organised into:
 - `results/machine_learning/`
 - `figures/`
 
-The detailed scientific methods, results and interpretation are available in `reports/TCGA_COAD_final_report.md`.
+The detailed scientific methods, results and interpretation are available in:
+
+`reports/TCGA_COAD_final_report.md`
 
 ## 9. Data availability
 
-The original TCGA data can be accessed through the [NCI Genomic Data Commons Data Portal](https://portal.gdc.cancer.gov/).
+The original TCGA data can be accessed through the NCI Genomic Data Commons:
+
+https://portal.gdc.cancer.gov/
 
 The processed data and derived results included in this repository are provided for transparency and educational reproducibility.
 
